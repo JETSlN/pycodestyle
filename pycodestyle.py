@@ -510,10 +510,18 @@ def missing_whitespace_after_keyword(logical_line, tokens):
             yield tok0.end, "E275 missing whitespace after keyword"
 
 
+def _next_statement_indent(lines, line_number):
+    for i in range(line_number, len(lines)):
+        line = lines[i].lstrip()
+        if line and not line.startswith('#'):
+            return expand_indent(lines[i])
+    return 0
+
+
 @register_check
 def indentation(logical_line, previous_logical, indent_char,
                 indent_level, previous_indent_level,
-                indent_size):
+                indent_size, lines, line_number, checker_state):
     r"""Use indent_size (PEP8 says 4) spaces per indentation level.
 
     For really old code that you don't want to mess up, you can continue
@@ -540,6 +548,17 @@ def indentation(logical_line, previous_logical, indent_char,
             "indentation is not a multiple of " + str(indent_size),
         )
     indent_expect = previous_logical.endswith(':')
+    if logical_line:
+        checker_state.clear()
+    elif not indent_expect and indent_level < previous_indent_level:
+        # A comment can dedent out of a block only if the next
+        # statement does too. Look ahead once per comment block.
+        if 'next_indent' not in checker_state:
+            checker_state['next_indent'] = _next_statement_indent(
+                lines, line_number,
+            )
+        if indent_level < checker_state['next_indent']:
+            yield 0, tmpl % (2 + c, "expected an indented block")
     if indent_expect and indent_level <= previous_indent_level:
         yield 0, tmpl % (2 + c, "expected an indented block")
     elif not indent_expect and indent_level > previous_indent_level:

@@ -40,3 +40,32 @@ def start():
 #: E117 W191
 def start():
 		print
+#: E115:4:1
+def check(arg):
+    if not arg:
+        return False
+# Handle a truthy argument.
+    return True
+#: E115:3:1
+if ready:
+    start()
+# Missing indent.
+    finish()
+# Correctly dedented.
+cleanup()
+#: E115:3:1 E115:4:1
+if ready:
+    start()
+# Still in the
+# same block.
+
+    finish()
+#: Okay
+if ready:
+    start()
+# Outside the block.
+finish()
+#: Okay
+if ready:
+    start()
+# End of file.
